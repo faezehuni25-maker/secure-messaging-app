@@ -1,65 +1,147 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState } from 'react';
+import CryptoProvider from '../components/CryptoProvider';
+import MessageStore from '../components/MessageStore';
+
+export default function HomePage() {
+  const [inputValue, setInputValue] = useState('');
+  const [currentUser, setCurrentUser] = useState('User 1');
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <CryptoProvider
+      render={({ encrypt, decrypt }) => (
+        <MessageStore
+          render={({ messages, addMessage }) => {
+            
+            const handleSend = () => {
+              if (!inputValue.trim()) return;
+              const encryptedMsg = encrypt(inputValue);
+              addMessage(encryptedMsg, currentUser);
+              setInputValue('');
+              setCurrentUser(currentUser === 'User 1' ? 'User 2' : 'User 1');
+            };
+
+            return (
+              <div style={{ padding: '24px', maxWidth: '720px', margin: '0 auto', fontFamily: 'sans-serif' }}>
+                <h1 style={{ textAlign: 'center' }}>Secure Chat System</h1>
+
+                <div style={{ marginBottom: '20px', textAlign: 'center' }}>
+                  <label style={{ marginRight: '10px', fontWeight: 'bold' }}>Sending as: </label>
+                  <select
+                    value={currentUser}
+                    onChange={(e) => setCurrentUser(e.target.value)}
+                    style={{ padding: '5px', borderRadius: '5px' }}
+                  >
+                    <option value="User 1">User 1</option>
+                    <option value="User 2">User 2</option>
+                  </select>
+                </div>
+
+                <div style={{ marginBottom: '20px' }}>
+                  <textarea
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSend();
+                      }
+                    }}
+                    placeholder="Type message... (Enter to send, Shift+Enter for newline)"
+                    style={{ 
+                      width: '100%', 
+                      height: '100px', 
+                      padding: '12px', 
+                      marginBottom: '10px', 
+                      borderRadius: '8px',
+                      border: '1px solid #ccc',
+                      fontFamily: 'inherit',
+                      fontSize: '15px'
+                    }}
+                  />
+                  <button
+                    onClick={handleSend}
+                    style={{ 
+                      padding: '12px', 
+                      backgroundColor: '#0070f3', 
+                      color: 'white', 
+                      border: 'none', 
+                      borderRadius: '8px', 
+                      cursor: 'pointer', 
+                      width: '100%', 
+                      fontWeight: 'bold' 
+                    }}
+                  >
+                    Encrypt & Send
+                  </button>
+                </div>
+
+                <div style={{ backgroundColor: '#f9f9f9', padding: '20px', borderRadius: '12px', border: '1px solid #ddd' }}>
+                  <h3 style={{ marginTop: 0 }}>Message History</h3>
+                  {messages.length === 0 ? (
+                    <p style={{ color: '#999', textAlign: 'center' }}>No messages in this session.</p>
+                  ) : (
+                    messages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        style={{
+                          marginBottom: '15px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: msg.sender === 'User 1' ? 'flex-start' : 'flex-end',
+                        }}
+                      >
+                        <div style={{
+                          maxWidth: '80%',
+                          padding: '10px 15px',
+                          borderRadius: '15px',
+                          backgroundColor: msg.sender === 'User 1' ? '#e6f7ff' : '#f6ffed',
+                          border: '1px solid',
+                          borderColor: msg.sender === 'User 1' ? '#91d5ff' : '#b7eb8f',
+                        }}>
+                          <p style={{ margin: '0 0 5px 0', fontSize: '11px', color: '#888' }}>
+                            <strong>{msg.sender}</strong> • {msg.timestamp}
+                          </p>
+                          <div style={{ 
+                            margin: '0 0 10px 0', 
+                            fontSize: '14px',
+                            whiteSpace: 'pre-wrap',
+                            wordBreak: 'break-word'
+                          }}>
+                            {msg.text}
+                          </div>
+                          <button
+                            onClick={() => {
+                              try {
+                                const decrypted = decrypt(msg.text);
+                                alert(`Decrypted Content:\n\n${decrypted}`);
+                              } catch (e) {
+                                alert('Error during decryption');
+                              }
+                            }}
+                            style={{ 
+                              padding: '5px 10px', 
+                              backgroundColor: '#52c41a', 
+                              color: 'white', 
+                              border: 'none', 
+                              borderRadius: '4px', 
+                              cursor: 'pointer', 
+                              fontSize: '11px' 
+                            }}
+                          >
+                            Decrypt Message
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            );
+          }}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      )}
+    />
   );
 }
